@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About</title>
+</head>
+<body>
+    <h1>About Page</h1>
+    {% for a in about %}
+        <h2>{{a.title}}</h2>
+        <p>{{a.content}}</p>
+    {% endfor %}
+    <div>
+    {% if about.has_previous %}
+        <a href="?page=1">First</a>
+        <a href="?page={{ about.previous_page_number }}">Previous</a>
+    {% endif %}
+
+    <span>
+        Page {{ about.number }} of {{ about.paginator.num_pages }}
+    </span>
+
+    {% if about.has_next %}
+        <a href="?page={{ about.next_page_number }}">Next</a>
+        <a href="?page={{ about.paginator.num_pages }}">Last</a>
+    {% endif %}
+</div>
+</body>
+</html>
