@@ -1,15 +1,23 @@
 from django.shortcuts import render
 from django.core.paginator import Paginator
-from rest_framework import generics,viewsets
+from django.core.cache import cache
+from rest_framework import generics,viewsets,status
 from .models import Blog
 from .serializers import BlogSerializers
+from .paginations import BlogPagination
 from django.views.decorators.cache import cache_page
+from django.http import HttpResponse
+from rest_framework.response import Response
+from rest_framework.decorators import api_view
 
 
 # Create your views here.
+
+
 class BlogListCreateView(generics.ListCreateAPIView):
-    # queryset = Blog.objects.all().order_by('-created_at')
+    queryset = Blog.objects.all().order_by('-created_at')
     serializer_class = BlogSerializers
+    pagination_class = BlogPagination
 
 
 class BlogDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -20,15 +28,35 @@ class BlogDetailView(generics.RetrieveUpdateDestroyAPIView):
 #     queryset = Blog.objects.all().order_by('-created_at')
 #     serializer_class = BlogSerializers
 
-@cache_page(60*15)
+# @cache_page(60*15)
 def home(request):
-    blog = Blog.objects.only('id','title','content','created_at').order_by('-created_at')
+    cache.set("home_test", "DJANGO_TEST", 300)
 
-    paginator = Paginator(blog, 2)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    value = cache.get("home_test")
 
-    return render(request, 'home.html', {'blogs': page_obj})
+    return HttpResponse(f"Value: {value}")
+    # print("HOME VIEW CALLED")
+    # page_number = request.GET.get('page', 1)
+
+    # cache_key = f"blogs_page_{page_number}"
+
+    # page_obj = cache.get(cache_key)
+
+    # if page_obj is None:
+    #     print("DATABASE")
+    #     blog = Blog.objects.only('id','title','content','created_at').order_by('-created_at')
+
+    #     paginator = Paginator(blog, 2)
+    #     page_number = request.GET.get('page')
+    #     page_obj = paginator.get_page(page_number)
+
+    #     cache.set(cache_key, page_obj, 300)
+    #     source = 'Database'
+    # else:
+    #     print('Redis')
+    #     source = 'Redis'
+
+    # return render(request, 'home.html', {'blogs': page_obj,'source': source})
 
 def about(request):
     about = Blog.objects.all().order_by('-title')
@@ -38,3 +66,49 @@ def about(request):
     page_obj = paginator.get_page(page_number)
 
     return render(request, 'about.html',{'about': page_obj})
+
+@api_view(['GET','DELETE','PUT','PATCH'])
+def blogList(request, pk):
+    try:
+        blogs = Blog.objects.get(pk=pk)
+    except Blog.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'GET':
+        Serializer = BlogSerializers(blogs)
+        return Response(Serializer.data, status=status.HTTP_200_OK)
+    elif request.method == 'DELETE':
+        blogs.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    elif request.method == 'PUT':
+        Serializer = BlogSerializers(blogs,data = request.data)
+        if Serializer.is_valid():
+            Serializer.save()
+            return Response(Serializer.data,status=status.HTTP_200_OK)
+        return Response(Serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+    elif request.method == 'PATCH':
+        Serializer = BlogSerializers(blogs,data = request.data,partial=True)
+        if Serializer.is_valid():
+            Serializer.save()
+            return Response(Serializer.data,status=status.HTTP_200_OK)
+        return Response(Serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+    
+
+
+@api_view(['GET','POST'])
+def blog_details(request):
+    try:
+        blog = Blog.objects.all().order_by('-created_at')
+    except Blog.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        Serializer = BlogSerializers(blog, many=True)
+        return Response(Serializer.data, status=status.HTTP_200_OK)
+    elif request.method == 'POST':
+        Serializer = BlogSerializers(data = request.data)
+        if Serializer.is_valid():
+            Serializer.save()
+            return Response(Serializer.data,status=status.HTTP_201_CREATED)
+        return Response(Serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        

@@ -9,6 +9,9 @@
     <h1>Home Page</h1>
 
 {% block content %}
+    
+    <h1>Data loaded from: {{source}}</h1>
+    
     {% for blog in blogs %}
     <h2>{{ blog.title }}</h2>
     <p>{{ blog.content }}</p>
