@@ -1,23 +1,33 @@
 from django.shortcuts import render
 from django.core.paginator import Paginator
 from django.core.cache import cache
-from rest_framework import generics,viewsets,status
+from rest_framework import generics,viewsets,status,mixins
 from .models import Blog
 from .serializers import BlogSerializers
-from .paginations import BlogPagination
+# from .paginations import BlogPagination
 from django.views.decorators.cache import cache_page
 from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
+from rest_framework.views import APIView
 
 
 # Create your views here.
+class Mymixins(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
+    queryset = Blog.objects.all()
+    serializer_class = BlogSerializers
 
+    def get(self, request):
+        return self.list(request)
+
+    def post(self, request):
+        return self.create(request)
+    
 
 class BlogListCreateView(generics.ListCreateAPIView):
     queryset = Blog.objects.all().order_by('-created_at')
     serializer_class = BlogSerializers
-    pagination_class = BlogPagination
+    # pagination_class = BlogPagination
 
 
 class BlogDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -111,4 +121,34 @@ def blog_details(request):
             Serializer.save()
             return Response(Serializer.data,status=status.HTTP_201_CREATED)
         return Response(Serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET'])
+def blogcache(request):
+    cache_key = 'all_blog'
+
+    cached_data = cache.get(cache_key)
+
+    if cached_data:
+        print('Cache data')
+        return Response(cached_data,status=status.HTTP_200_OK)
+
+    blogs = Blog.objects.all().order_by('-created_at')
+    print('db data')
+    serializer = BlogSerializers(blogs, many=True)
+
+    cache.set(
+        cache_key,
+        serializer.data,
+        timeout=60*1
+    )
+    return Response(serializer.data,status=status.HTTP_200_OK)
+
+
+class BlogView(APIView):
+    def get(self, request):
+        blog = Blog.objects.filter(title__startswith='T')
+        serializer = BlogSerializers(blog, many=True)
+
+        return Response(serializer.data,status=status.HTTP_200_OK)
         

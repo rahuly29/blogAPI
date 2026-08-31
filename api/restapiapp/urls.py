@@ -2,7 +2,7 @@ from django.urls import path
 from .views import BlogListCreateView, BlogDetailView
 # from rest_framework.routers import DefaultRouter
 # from .views import BlogViewSet
-from .views import home,about,blogList,blog_details
+from .views import home,about,blogList,blog_details,blogcache,BlogView,Mymixins
 
 urlpatterns = [
     path('blogs/', BlogListCreateView.as_view(), name='blog-list-create'),
@@ -10,7 +10,10 @@ urlpatterns = [
     path('home/', home),
     path('about/', about),
     path('bloglist/<int:pk>',blogList),
-    path('blog_details/', blog_details )
+    path('blog_details/', blog_details ),
+    path('blogcache/', blogcache),
+    path('blogview/', BlogView.as_view()),
+    path('blogmixins/', Mymixins.as_view()),
 ]
 
 # router = DefaultRouter()
