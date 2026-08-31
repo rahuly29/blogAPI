@@ -4,7 +4,7 @@ from django.core.cache import cache
 from rest_framework import generics,viewsets,status,mixins
 from .models import Blog
 from .serializers import BlogSerializers
-# from .paginations import BlogPagination
+from .paginations import BlogPagination
 from django.views.decorators.cache import cache_page
 from django.http import HttpResponse
 from rest_framework.response import Response
@@ -22,12 +22,26 @@ class Mymixins(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPI
 
     def post(self, request):
         return self.create(request)
+
+class BlogMixins(mixins.RetrieveModelMixin,mixins.UpdateModelMixin,mixins.DestroyModelMixin, generics.GenericAPIView):
+    queryset = Blog.objects.all()
+    serializer_class = BlogSerializers
+
+    def get(self, request, pk):
+        return self.retrieve(request, pk)
+
+    def put(self, request, pk):
+        return self.update(request, pk)
+
+    def delete(self, request, pk):
+        return self.destroy(request, pk)
+
     
 
 class BlogListCreateView(generics.ListCreateAPIView):
     queryset = Blog.objects.all().order_by('-created_at')
     serializer_class = BlogSerializers
-    # pagination_class = BlogPagination
+    pagination_class = BlogPagination
 
 
 class BlogDetailView(generics.RetrieveUpdateDestroyAPIView):
